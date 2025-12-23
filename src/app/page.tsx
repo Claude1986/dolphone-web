@@ -1,65 +1,169 @@
-import Image from "next/image";
+import Link from "next/link";
+import { Header } from "@/components/layout/Header";
+import { Footer } from "@/components/layout/Footer";
+import { HeroSection } from "@/components/home/HeroSection";
+import { CategoriesSection } from "@/components/home/CategoriesSection";
+import { AlbumsSection } from "@/components/home/AlbumsSection";
+import {
+  Globe,
+  Brain,
+  Clock,
+  Shield,
+  Sparkles,
+  ArrowRight,
+  Mic,
+} from "lucide-react";
 
-export default function Home() {
+const features = [
+  {
+    icon: Brain,
+    title: "AI-Powered Conversations",
+    description:
+      "Chat with advanced AI that understands context, remembers your conversation, and responds naturally.",
+  },
+  {
+    icon: Globe,
+    title: "Multiple Languages",
+    description:
+      "Practice speaking in 50+ languages with native-like pronunciation feedback and corrections.",
+  },
+  {
+    icon: Mic,
+    title: "Real-time Voice",
+    description:
+      "Experience seamless voice interactions with ultra-low latency and crystal-clear audio quality.",
+  },
+  {
+    icon: Clock,
+    title: "24/7 Availability",
+    description:
+      "Practice anytime, anywhere. No scheduling needed, no waiting for a partner.",
+  },
+  {
+    icon: Shield,
+    title: "Private & Secure",
+    description:
+      "Your conversations are encrypted and never used to train AI models without consent.",
+  },
+  {
+    icon: Sparkles,
+    title: "Personalized Learning",
+    description:
+      "AI adapts to your skill level and interests to provide the most relevant practice.",
+  },
+];
+
+const useCases = [
+  {
+    title: "Language Learning",
+    description:
+      "Practice speaking with AI tutors who never judge, always have patience, and adapt to your level.",
+  },
+  {
+    title: "Interview Preparation",
+    description:
+      "Rehearse job interviews with AI that simulates real interviewers and provides detailed feedback.",
+  },
+  {
+    title: "Public Speaking",
+    description:
+      "Perfect your presentations and speeches with an AI audience that gives constructive criticism.",
+  },
+];
+
+export default function HomePage() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
+    <div className="flex min-h-screen flex-col">
+      <Header />
+
+      <main className="flex-1">
+        {/* Hero Section */}
+        <HeroSection />
+
+        {/* Categories Section - AI Personas */}
+        <CategoriesSection />
+
+        {/* Public Albums Section */}
+        <AlbumsSection />
+
+        {/* Features Section */}
+        <section className="py-20 lg:py-32">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <div className="mx-auto max-w-2xl text-center">
+              <h2 className="text-3xl font-bold tracking-tight text-gray-900 dark:text-white sm:text-4xl">
+                Everything you need to speak confidently
+              </h2>
+              <p className="mt-4 text-lg text-gray-600 dark:text-gray-400">
+                Dolphone combines cutting-edge AI with thoughtful design to
+                create the best voice practice experience.
+              </p>
+            </div>
+
+            <div className="mt-16 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
+              {features.map((feature) => (
+                <div
+                  key={feature.title}
+                  className="group relative rounded-2xl border border-gray-200 bg-white p-6 transition-all hover:border-blue-500 hover:shadow-lg dark:border-gray-800 dark:bg-gray-900 dark:hover:border-blue-500"
+                >
+                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-blue-100 text-blue-600 dark:bg-blue-900 dark:text-blue-400">
+                    <feature.icon className="h-6 w-6" />
+                  </div>
+                  <h3 className="mt-4 text-lg font-semibold text-gray-900 dark:text-white">
+                    {feature.title}
+                  </h3>
+                  <p className="mt-2 text-gray-600 dark:text-gray-400">
+                    {feature.description}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* Use Cases Section */}
+        <section className="bg-gray-50 py-20 dark:bg-gray-900 lg:py-32">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <div className="mx-auto max-w-2xl text-center">
+              <h2 className="text-3xl font-bold tracking-tight text-gray-900 dark:text-white sm:text-4xl">
+                Built for every conversation
+              </h2>
+              <p className="mt-4 text-lg text-gray-600 dark:text-gray-400">
+                Whether you&apos;re learning a language or preparing for an
+                important moment, Dolphone adapts to your needs.
+              </p>
+            </div>
+
+            <div className="mt-16 grid gap-8 lg:grid-cols-3">
+              {useCases.map((useCase) => (
+                <div
+                  key={useCase.title}
+                  className="overflow-hidden rounded-2xl bg-white shadow-lg dark:bg-gray-800"
+                >
+                  <div className="h-48 bg-gradient-to-br from-blue-500 to-purple-600" />
+                  <div className="p-6">
+                    <h3 className="text-xl font-semibold text-gray-900 dark:text-white">
+                      {useCase.title}
+                    </h3>
+                    <p className="mt-2 text-gray-600 dark:text-gray-400">
+                      {useCase.description}
+                    </p>
+                    <Link
+                      href="/features"
+                      className="mt-4 inline-flex items-center text-sm font-medium text-blue-600 hover:text-blue-700 dark:text-blue-400"
+                    >
+                      Learn more
+                      <ArrowRight className="ml-1 h-4 w-4" />
+                    </Link>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
       </main>
+
+      <Footer />
     </div>
   );
 }
