@@ -1,0 +1,243 @@
+{
+  "version": 3,
+  "pages404": true,
+  "caseSensitive": false,
+  "basePath": "",
+  "redirects": [
+    {
+      "source": "/:path+/",
+      "destination": "/:path+",
+      "internal": true,
+      "priority": true,
+      "statusCode": 308,
+      "regex": "^(?:/((?:[^/]+?)(?:/(?:[^/]+?))*))/$"
+    }
+  ],
+  "headers": [],
+  "rewrites": {
+    "beforeFiles": [],
+    "afterFiles": [],
+    "fallback": []
+  },
+  "dynamicRoutes": [
+    {
+      "page": "/albums/[id]",
+      "regex": "^/albums/([^/]+?)(?:/)?$",
+      "routeKeys": {
+        "nxtPid": "nxtPid"
+      },
+      "namedRegex": "^/albums/(?<nxtPid>[^/]+?)(?:/)?$"
+    },
+    {
+      "page": "/dashboard/albums/[id]",
+      "regex": "^/dashboard/albums/([^/]+?)(?:/)?$",
+      "routeKeys": {
+        "nxtPid": "nxtPid"
+      },
+      "namedRegex": "^/dashboard/albums/(?<nxtPid>[^/]+?)(?:/)?$"
+    },
+    {
+      "page": "/dashboard/albums/[id]/add-lesson",
+      "regex": "^/dashboard/albums/([^/]+?)/add\\-lesson(?:/)?$",
+      "routeKeys": {
+        "nxtPid": "nxtPid"
+      },
+      "namedRegex": "^/dashboard/albums/(?<nxtPid>[^/]+?)/add\\-lesson(?:/)?$"
+    },
+    {
+      "page": "/dashboard/meetings/persona/[id]",
+      "regex": "^/dashboard/meetings/persona/([^/]+?)(?:/)?$",
+      "routeKeys": {
+        "nxtPid": "nxtPid"
+      },
+      "namedRegex": "^/dashboard/meetings/persona/(?<nxtPid>[^/]+?)(?:/)?$"
+    },
+    {
+      "page": "/dashboard/meetings/[id]",
+      "regex": "^/dashboard/meetings/([^/]+?)(?:/)?$",
+      "routeKeys": {
+        "nxtPid": "nxtPid"
+      },
+      "namedRegex": "^/dashboard/meetings/(?<nxtPid>[^/]+?)(?:/)?$"
+    },
+    {
+      "page": "/dashboard/personas/[id]/edit",
+      "regex": "^/dashboard/personas/([^/]+?)/edit(?:/)?$",
+      "routeKeys": {
+        "nxtPid": "nxtPid"
+      },
+      "namedRegex": "^/dashboard/personas/(?<nxtPid>[^/]+?)/edit(?:/)?$"
+    }
+  ],
+  "staticRoutes": [
+    {
+      "page": "/",
+      "regex": "^/(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/(?:/)?$"
+    },
+    {
+      "page": "/_global-error",
+      "regex": "^/_global\\-error(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/_global\\-error(?:/)?$"
+    },
+    {
+      "page": "/_not-found",
+      "regex": "^/_not\\-found(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/_not\\-found(?:/)?$"
+    },
+    {
+      "page": "/about",
+      "regex": "^/about(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/about(?:/)?$"
+    },
+    {
+      "page": "/conversation/live",
+      "regex": "^/conversation/live(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/conversation/live(?:/)?$"
+    },
+    {
+      "page": "/conversation/start",
+      "regex": "^/conversation/start(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/conversation/start(?:/)?$"
+    },
+    {
+      "page": "/conversation/start/task",
+      "regex": "^/conversation/start/task(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/conversation/start/task(?:/)?$"
+    },
+    {
+      "page": "/dashboard",
+      "regex": "^/dashboard(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/dashboard(?:/)?$"
+    },
+    {
+      "page": "/dashboard/albums",
+      "regex": "^/dashboard/albums(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/dashboard/albums(?:/)?$"
+    },
+    {
+      "page": "/dashboard/meetings",
+      "regex": "^/dashboard/meetings(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/dashboard/meetings(?:/)?$"
+    },
+    {
+      "page": "/dashboard/memo",
+      "regex": "^/dashboard/memo(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/dashboard/memo(?:/)?$"
+    },
+    {
+      "page": "/dashboard/personas",
+      "regex": "^/dashboard/personas(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/dashboard/personas(?:/)?$"
+    },
+    {
+      "page": "/dashboard/personas/new",
+      "regex": "^/dashboard/personas/new(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/dashboard/personas/new(?:/)?$"
+    },
+    {
+      "page": "/dashboard/sessions",
+      "regex": "^/dashboard/sessions(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/dashboard/sessions(?:/)?$"
+    },
+    {
+      "page": "/dashboard/settings",
+      "regex": "^/dashboard/settings(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/dashboard/settings(?:/)?$"
+    },
+    {
+      "page": "/dashboard/settings/categories",
+      "regex": "^/dashboard/settings/categories(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/dashboard/settings/categories(?:/)?$"
+    },
+    {
+      "page": "/dashboard/subscription",
+      "regex": "^/dashboard/subscription(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/dashboard/subscription(?:/)?$"
+    },
+    {
+      "page": "/dashboard/token-usage",
+      "regex": "^/dashboard/token\\-usage(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/dashboard/token\\-usage(?:/)?$"
+    },
+    {
+      "page": "/explore",
+      "regex": "^/explore(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/explore(?:/)?$"
+    },
+    {
+      "page": "/favicon.ico",
+      "regex": "^/favicon\\.ico(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/favicon\\.ico(?:/)?$"
+    },
+    {
+      "page": "/login",
+      "regex": "^/login(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/login(?:/)?$"
+    },
+    {
+      "page": "/meetings",
+      "regex": "^/meetings(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/meetings(?:/)?$"
+    },
+    {
+      "page": "/pricing",
+      "regex": "^/pricing(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/pricing(?:/)?$"
+    },
+    {
+      "page": "/privacy",
+      "regex": "^/privacy(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/privacy(?:/)?$"
+    },
+    {
+      "page": "/terms",
+      "regex": "^/terms(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/terms(?:/)?$"
+    }
+  ],
+  "dataRoutes": [],
+  "rsc": {
+    "header": "rsc",
+    "varyHeader": "rsc, next-router-state-tree, next-router-prefetch, next-router-segment-prefetch",
+    "prefetchHeader": "next-router-prefetch",
+    "didPostponeHeader": "x-nextjs-postponed",
+    "contentTypeHeader": "text/x-component",
+    "suffix": ".rsc",
+    "prefetchSuffix": ".prefetch.rsc",
+    "prefetchSegmentHeader": "next-router-segment-prefetch",
+    "prefetchSegmentSuffix": ".segment.rsc",
+    "prefetchSegmentDirSuffix": ".segments",
+    "clientParamParsing": false,
+    "dynamicRSCPrerender": false
+  },
+  "rewriteHeaders": {
+    "pathHeader": "x-nextjs-rewritten-path",
+    "queryHeader": "x-nextjs-rewritten-query"
+  }
+}
