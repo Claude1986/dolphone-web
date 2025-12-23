@@ -1,3 +1,0 @@
-module.exports=[33508,a=>{"use strict";let b=(0,a.i(70106).default)("x",[["path",{d:"M18 6 6 18",key:"1bl5f8"}],["path",{d:"m6 6 12 12",key:"d8bk6v"}]]);a.s(["X",()=>b],33508)},44494,a=>{"use strict";let b=(0,a.i(70106).default)("globe",[["circle",{cx:"12",cy:"12",r:"10",key:"1mglay"}],["path",{d:"M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20",key:"13o1zl"}],["path",{d:"M2 12h20",key:"9i4pu4"}]]);a.s(["Globe",()=>b],44494)},12133,a=>{"use strict";var b=a.i(87924),c=a.i(43218);function d({children:a}){return(0,b.jsxs)("div",{className:"min-h-screen flex flex-col bg-slate-50 dark:bg-gray-950",children:[(0,b.jsx)(c.Header,{}),a]})}a.s(["default",()=>d])}];
-
-//# sourceMappingURL=_16950231._.js.map
