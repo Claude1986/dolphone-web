@@ -26,6 +26,7 @@
     "home": "首页",
     "talkToAI": "与AI对话",
     "meetings": "会议",
+    "exploreYouTube": "探索YouTube",
     "features": "功能",
     "pricing": "价格",
     "about": "关于",
@@ -36,6 +37,22 @@
     "signIn": "登录",
     "signOut": "退出登录",
     "getStarted": "开始使用"
+  },
+  "youtubeExplore": {
+    "title": "探索 YouTube 频道",
+    "subtitle": "浏览已收录的YouTube视频频道，点击视频与AI一起学习英语字幕内容",
+    "noChannels": "暂无频道",
+    "videoCount": "{count} 个视频",
+    "viewAll": "查看全部",
+    "channelTitle": "{channel}",
+    "allVideos": "全部视频",
+    "loadMore": "加载更多",
+    "noVideos": "暂无视频",
+    "backToExplore": "返回探索"
+  },
+  "features": {
+    "documentation": "文档",
+    "documentationMenu": "文档目录"
   },
   "dashboard": {
     "title": "控制台",
@@ -90,7 +107,34 @@
     "interviewPrepDesc": "与AI面试官练习",
     "allConversations": "全部对话",
     "tokenUsage": "Token 使用",
-    "myAlbums": "我的专辑"
+    "myAlbums": "我的专辑",
+    "calendar": "日历",
+    "calendarDesc": "按日期查看对话记录",
+    "today": "今天",
+    "selectDate": "选择日期",
+    "selectDateHint": "点击日期查看对话记录",
+    "noConversationsOnDate": "该日期没有对话记录",
+    "conversations": "对话",
+    "voiceMemos": "语音备忘录",
+    "tools": "工具"
+  },
+  "tools": {
+    "title": "工具",
+    "subtitle": "学习和提高效率的实用工具",
+    "youtube": {
+      "title": "YouTube 播放器",
+      "description": "带交互字幕观看视频",
+      "pageDescription": "带交互字幕观看 YouTube 视频。点击任意字幕可跳转到对应位置。",
+      "urlPlaceholder": "粘贴 YouTube 链接或视频 ID...",
+      "load": "加载",
+      "invalidUrl": "无效的 YouTube 链接或视频 ID",
+      "loadError": "加载视频失败，请重试。",
+      "captions": "字幕",
+      "lines": "条",
+      "noCaptions": "该视频暂无字幕",
+      "emptyTitle": "输入 YouTube 链接开始",
+      "emptyDescription": "在上方粘贴 YouTube 视频链接，即可带交互字幕观看"
+    }
   },
   "settings": {
     "title": "设置",

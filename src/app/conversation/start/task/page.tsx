@@ -4,11 +4,13 @@ import { useState, useEffect, useRef, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/contexts/AuthContext";
 import { AI_PERSONAS, GOOGLE_LIVE_VOICES } from "@/lib/google-live-client";
-import { createMeeting, refinePrompt, createLessonPlan, getPersona, AgentMode, ACPAgentConfig, PlanExecuteAgentConfig, AgentConfig, createSavedLessonPlan, uploadImage, getSavedLessonPlans, getSavedLessonPlan, SavedLessonPlanSummary, SavedLessonPlan, generateLLMResponse, PlanExecutePlanData } from "@/lib/api";
+import { createMeeting, refinePrompt, createLessonPlan, getPersona, AgentMode, ACPAgentConfig, PlanExecuteAgentConfig, AgentConfig, createSavedLessonPlan, uploadImage, getSavedLessonPlans, getSavedLessonPlan, SavedLessonPlanSummary, SavedLessonPlan, generateLLMResponse, PlanExecutePlanData, getYouTubeVideo, YouTubeVideo, checkTokenBalance } from "@/lib/api";
 import { PlannerOutput } from "@/lib/agent";
+import { LINEAR_PIPELINE_PLACEHOLDERS, LinearPipelineAgentConfig } from "@/lib/agent/linear-pipeline-agent";
 import { Mic, Sparkles, Plus, X, Trash2, GripVertical, ArrowLeft, Upload, FileAudio, Image as ImageIcon, Save, Check, Loader2, BookOpen, ChevronRight, Globe, Clock, Settings, Volume2 } from "lucide-react";
 import Link from "next/link";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { useApiKey } from "@/contexts/ApiKeyContext";
 import { locales, localeNames, Locale } from "@/i18n";
 
 // Type for persona passed via URL params
@@ -64,11 +66,65 @@ interface UploadedFile {
   preview?: string;
 }
 
+// Parse YouTube video ID from URL or raw ID
+function parseVideoId(input: string): string | null {
+  if (!input) return null;
+
+  // Already a video ID (11 characters)
+  if (/^[a-zA-Z0-9_-]{11}$/.test(input)) {
+    return input;
+  }
+
+  // YouTube URL patterns
+  const patterns = [
+    /(?:youtube\.com\/watch\?v=)([a-zA-Z0-9_-]{11})/,
+    /(?:youtube\.com\/embed\/)([a-zA-Z0-9_-]{11})/,
+    /(?:youtube\.com\/v\/)([a-zA-Z0-9_-]{11})/,
+    /(?:youtu\.be\/)([a-zA-Z0-9_-]{11})/,
+    /(?:youtube\.com\/shorts\/)([a-zA-Z0-9_-]{11})/,
+  ];
+
+  for (const pattern of patterns) {
+    const match = input.match(pattern);
+    if (match) return match[1];
+  }
+
+  return null;
+}
+
+// Format video info as context for pre-stage LLM
+function formatVideoContext(video: YouTubeVideo): string {
+  const duration = video.duration > 0
+    ? `${Math.floor(video.duration / 60)}:${(video.duration % 60).toString().padStart(2, '0')}`
+    : 'Unknown';
+
+  // Format captions as timestamped transcript
+  const transcript = video.captions.map(c => {
+    const mins = Math.floor(c.start / 60);
+    const secs = Math.floor(c.start % 60);
+    const timestamp = `${mins}:${secs.toString().padStart(2, '0')}`;
+    return `[${timestamp}] ${c.text}`;
+  }).join('\n');
+
+  return `## YouTube Video Information
+
+**Title:** ${video.title}
+**Channel:** ${video.channel_title}
+**Duration:** ${duration}
+**Language:** ${video.language || 'Unknown'}
+**Video ID:** ${video.video_id}
+
+## Transcript
+
+${transcript || 'No captions available'}`;
+}
+
 function TaskPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { user, loading: authLoading } = useAuth();
   const { locale: systemLocale } = useLanguage();
+  const { hasOwnApiKey } = useApiKey();
 
   // Persona from URL params
   const [persona, setPersona] = useState<PersonaData | null>(null);
@@ -327,6 +383,24 @@ function TaskPageContent() {
                 config.agentMode = p.agent_mode;
                 config.personaId = p.id;  // Pass persona ID so live page can fetch agentConfig
               }
+              // Also pass personaId if agent_config is LINEAR_PIPELINE (even if agent_mode is not set)
+              // This ensures live page can fetch agentConfig for post-processing
+              // Note: agent_config might be a JSON string, so we need to handle both cases
+              let agentConfigType: string | undefined;
+              if (typeof p.agent_config === 'string') {
+                try {
+                  const parsed = JSON.parse(p.agent_config);
+                  agentConfigType = parsed?.type;
+                } catch {
+                  // ignore parse error
+                }
+              } else {
+                agentConfigType = p.agent_config?.type;
+              }
+              if (!config.personaId && agentConfigType === 'LINEAR_PIPELINE') {
+                config.personaId = p.id;
+                console.log("[TaskPage] Passing personaId for LINEAR_PIPELINE agent_config");
+              }
 
               console.log("[TaskPage] Final config for live page:", {
                 responseModality: config.responseModality,
@@ -334,8 +408,31 @@ function TaskPageContent() {
                 personaId: config.personaId,
               });
 
-              const encodedConfig = encodeURIComponent(JSON.stringify(config));
-              router.push(`/conversation/live?config=${encodedConfig}`);
+              // Store config in sessionStorage to keep URL short
+              const sessionId = `cs_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
+              sessionStorage.setItem(`convSession_${sessionId}`, JSON.stringify(config));
+              console.log("[TaskPage] Stored config in sessionStorage:", sessionId);
+
+              // Check if YouTube source mode is enabled (Plan-Execute mode)
+              // Note: Direct conversation doesn't support YouTube source since it requires task analysis
+              let isYouTubeSource = false;
+              if (typeof p.agent_config === 'string') {
+                try {
+                  const parsed = JSON.parse(p.agent_config);
+                  isYouTubeSource = parsed?.type === 'PLAN_EXECUTE' && parsed?.youtubeSource === true;
+                } catch {
+                  // ignore parse error
+                }
+              } else if (p.agent_config) {
+                isYouTubeSource = p.agent_config?.type === 'PLAN_EXECUTE' &&
+                  (p.agent_config as { youtubeSource?: boolean })?.youtubeSource === true;
+              }
+
+              if (isYouTubeSource) {
+                router.push(`/conversation/youtube?s=${sessionId}`);
+              } else {
+                router.push(`/conversation/live?s=${sessionId}`);
+              }
               return; // Exit early, don't set persona state
             } catch (err) {
               console.error("[TaskPage] Failed to start direct conversation:", err);
@@ -656,8 +753,39 @@ function TaskPageContent() {
           throw new Error("Planner prompt not configured for this persona");
         }
 
-        // Replace {{USER_RAW_MATERIAL}} placeholder with user input
-        const finalPrompt = plannerPrompt.replace('{{USER_RAW_MATERIAL}}', taskContent.trim());
+        // Prepare user material content
+        let userMaterial = taskContent.trim();
+
+        // Check if YouTube source mode is enabled
+        const youtubeSourceEnabled = (peConfig as PlanExecuteAgentConfig & { youtubeSource?: boolean })?.youtubeSource;
+
+        if (youtubeSourceEnabled) {
+          console.log("[Analyze] YouTube source mode enabled, checking for video URL...");
+          const videoId = parseVideoId(taskContent.trim());
+
+          if (videoId) {
+            console.log("[Analyze] YouTube video ID detected:", videoId);
+            try {
+              const videoResult = await getYouTubeVideo(videoId);
+              if (videoResult.data?.video) {
+                console.log("[Analyze] YouTube video info fetched:", videoResult.data.video.title);
+                userMaterial = formatVideoContext(videoResult.data.video);
+              } else if (videoResult.error) {
+                console.error("[Analyze] Failed to fetch YouTube video:", videoResult.error);
+                throw new Error(`无法获取 YouTube 视频信息: ${videoResult.error}`);
+              }
+            } catch (err) {
+              console.error("[Analyze] Error fetching YouTube video:", err);
+              throw err;
+            }
+          } else {
+            console.warn("[Analyze] YouTube source mode enabled but input is not a valid YouTube URL");
+            throw new Error("YouTube 素材源模式已启用，但输入不是有效的 YouTube 链接");
+          }
+        }
+
+        // Replace {{USER_RAW_MATERIAL}} placeholder with prepared content
+        const finalPrompt = plannerPrompt.replace('{{USER_RAW_MATERIAL}}', userMaterial);
 
         const planResult = await generateLLMResponse({
           model: plannerModel,
@@ -754,7 +882,7 @@ ${userMessage}
 请根据用户的反馈，修改任务拆解。直接输出修改后的任务拆解内容，不要添加任何解释或前缀。`;
 
       const response = await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL || "https://dolphone-backend.workers.dev"}/api/ai/chat`,
+        `${process.env.NEXT_PUBLIC_API_URL || "https://api.dolphone.us"}/api/ai/chat`,
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -1182,6 +1310,28 @@ ${userMessage}
     setIsStarting(true);
     setError(null);
 
+    // Check token balance before starting conversation (skip if user has own API key)
+    if (!hasOwnApiKey) {
+      try {
+        const tokenCheck = await checkTokenBalance();
+        if (tokenCheck.error) {
+          setError("无法检查余额，请稍后重试");
+          setIsStarting(false);
+          return;
+        }
+        if (tokenCheck.data && !tokenCheck.data.canStartConversation) {
+          setError(`余额不足，当前余额 ${tokenCheck.data.balance} tokens，最少需要 ${tokenCheck.data.minRequired} tokens`);
+          setIsStarting(false);
+          return;
+        }
+      } catch (e) {
+        console.error("Token balance check failed:", e);
+        setError("无法检查余额，请稍后重试");
+        setIsStarting(false);
+        return;
+      }
+    }
+
     try {
       let promptToUse = persona.systemPrompt;
 
@@ -1337,8 +1487,39 @@ ${userMessage}
           "language:", effectiveLanguage);
       }
 
-      const encodedConfig = encodeURIComponent(JSON.stringify(config));
-      router.push(`/conversation/live?config=${encodedConfig}`);
+      // Check if YouTube source mode is enabled (Plan-Execute mode)
+      const isYouTubeSource = persona.agentMode === 'plan-execute' &&
+        persona.agentConfig?.type === 'PLAN_EXECUTE' &&
+        (persona.agentConfig as { youtubeSource?: boolean }).youtubeSource === true;
+
+      // For Plan-Execute YouTube source mode:
+      // Video info was already fetched during "分析任务" phase
+      // Now we just need to pass videoId to the conversation page
+      if (isYouTubeSource) {
+        console.log('[TaskPage] Plan-Execute YouTube source mode detected');
+
+        // Parse video ID from user input
+        const videoId = parseVideoId(taskContent.trim());
+        if (!videoId) {
+          throw new Error('无法从输入中识别 YouTube 视频 ID。请输入有效的 YouTube 链接或视频 ID。');
+        }
+        console.log('[TaskPage] Parsed video ID:', videoId);
+
+        // Add video ID to config for YouTube conversation page
+        config.videoId = videoId;
+        config.systemPrompt = promptToUse;
+      }
+
+      // Store config in sessionStorage to keep URL short
+      const sessionId = `cs_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
+      sessionStorage.setItem(`convSession_${sessionId}`, JSON.stringify(config));
+      console.log("[TaskPage] Stored config in sessionStorage:", sessionId);
+
+      if (isYouTubeSource) {
+        router.push(`/conversation/youtube?s=${sessionId}`);
+      } else {
+        router.push(`/conversation/live?s=${sessionId}`);
+      }
     } catch (err) {
       console.error("[Start] Error creating meeting:", err);
       setError((err as Error).message);

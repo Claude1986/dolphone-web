@@ -183,13 +183,7 @@ Dolphone 使用三种 AI 编排模式支撑不同角色：
 | 小学英语老师 | 单元练习 | Unit 3: My Family |
 | 绘本教师 | 绘本选读 | The Very Hungry Caterpillar |
 
-#### iOS 原生应用
 
-- 原生 iOS 体验
-- 后台音频支持
-- 推送通知
-- Apple Pay 支付
-- Siri 快捷指令
 
 ---
 

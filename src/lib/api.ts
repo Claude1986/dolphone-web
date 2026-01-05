@@ -1,6 +1,6 @@
 import { getIdToken } from "./firebase";
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "https://dolphone-backend.workers.dev";
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "https://api.dolphone.us";
 
 interface ApiResponse<T> {
   data?: T;
@@ -1986,4 +1986,321 @@ export async function getFavoriteAlbums(limit = 50, offset = 0) {
     limit: number;
     offset: number;
   }>(`/api/favorites/albums?limit=${limit}&offset=${offset}`);
+}
+
+// ============================================
+// YouTube API
+// ============================================
+
+export interface YouTubeCaption {
+  start: number;
+  duration: number;
+  text: string;
+}
+
+export interface YouTubeChapter {
+  start_time: number;
+  end_time: number;
+  title: string;
+}
+
+export interface YouTubeVideo {
+  id: string;
+  video_id: string;
+  title: string;
+  channel_title: string;
+  duration: number;
+  thumbnail_url: string;
+  language: string | null;
+  captions: YouTubeCaption[];
+  semantic_captions?: YouTubeCaption[];
+  translations?: Record<string, YouTubeCaption[]>;
+  chapters?: YouTubeChapter[];
+}
+
+export interface YouTubeWatchHistory {
+  id: string;
+  video_id: string;
+  title: string;
+  channel_title: string;
+  duration: number;
+  thumbnail_url: string;
+  last_position: number;
+  watch_count: number;
+  created_at: string;
+  updated_at: string;
+}
+
+// YouTube subtitles service URL (local yt-dlp service)
+const YOUTUBE_SERVICE_URL = process.env.NEXT_PUBLIC_YOUTUBE_SERVICE_URL || "http://localhost:3001";
+
+export async function getYouTubeVideo(videoId: string, lang = "en"): Promise<ApiResponse<{
+  success: boolean;
+  cached?: boolean;
+  video: YouTubeVideo;
+}>> {
+  try {
+    const response = await fetch(
+      `${YOUTUBE_SERVICE_URL}/api/youtube/video/${encodeURIComponent(videoId)}?lang=${lang}`
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      return { error: data.error || "Request failed", message: data.message };
+    }
+
+    return { data };
+  } catch (error) {
+    console.error("YouTube API error:", error);
+    return { error: "Failed to fetch video", message: String(error) };
+  }
+}
+
+export async function generateSemanticCaptions(videoId: string): Promise<ApiResponse<{
+  success: boolean;
+  cached?: boolean;
+  semantic_captions: YouTubeCaption[];
+  original_count?: number;
+  merged_count?: number;
+}>> {
+  try {
+    const response = await fetch(
+      `${API_BASE_URL}/api/youtube/semantic/${encodeURIComponent(videoId)}`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+      }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      return { error: data.error || "Request failed", message: data.message };
+    }
+
+    return { data };
+  } catch (error) {
+    console.error("Semantic captions API error:", error);
+    return { error: "Failed to generate semantic captions", message: String(error) };
+  }
+}
+
+export async function getYouTubeWatchHistory(limit = 20, offset = 0) {
+  return fetchWithAuth<{
+    success: boolean;
+    history: YouTubeWatchHistory[];
+    total: number;
+    limit: number;
+    offset: number;
+  }>(`/api/youtube/history?limit=${limit}&offset=${offset}`);
+}
+
+export async function updateYouTubeWatchProgress(videoId: string, position: number) {
+  return fetchWithAuth<{
+    success: boolean;
+    updated_at: string;
+  }>(`/api/youtube/history/${videoId}`, {
+    method: "POST",
+    body: JSON.stringify({ position }),
+  });
+}
+
+export async function deleteYouTubeWatchHistory(videoId: string) {
+  return fetchWithAuth<{
+    success: boolean;
+    deleted: string;
+  }>(`/api/youtube/history/${videoId}`, {
+    method: "DELETE",
+  });
+}
+
+// YouTube Channel types
+export interface YouTubeChannelPreview {
+  channel_title: string;
+  video_count: number;
+  latest_video_at: string;
+  preview_videos: {
+    video_id: string;
+    title: string;
+    thumbnail_url: string;
+    duration: number;
+    language: string | null;
+  }[];
+}
+
+export interface YouTubeChannelVideo {
+  video_id: string;
+  title: string;
+  thumbnail_url: string;
+  duration: number;
+  language: string | null;
+  description: string;
+  created_at: string;
+}
+
+// Get all YouTube channels with preview videos (no auth required)
+export async function getYouTubeChannels(previewCount = 4): Promise<ApiResponse<{
+  success: boolean;
+  channels: YouTubeChannelPreview[];
+  total_channels: number;
+}>> {
+  try {
+    const response = await fetch(
+      `${API_BASE_URL}/api/youtube/channels?preview=${previewCount}`
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      return { error: data.error || "Request failed", message: data.message };
+    }
+
+    return { data };
+  } catch (error) {
+    console.error("YouTube channels API error:", error);
+    return { error: "Failed to fetch channels", message: String(error) };
+  }
+}
+
+// Get videos for a specific channel (no auth required)
+export async function getChannelVideos(
+  channelTitle: string,
+  limit = 20,
+  offset = 0
+): Promise<ApiResponse<{
+  success: boolean;
+  channel_title: string;
+  videos: YouTubeChannelVideo[];
+  total: number;
+  limit: number;
+  offset: number;
+  has_more: boolean;
+}>> {
+  try {
+    const response = await fetch(
+      `${API_BASE_URL}/api/youtube/channels/${encodeURIComponent(channelTitle)}/videos?limit=${limit}&offset=${offset}`
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      return { error: data.error || "Request failed", message: data.message };
+    }
+
+    return { data };
+  } catch (error) {
+    console.error("Channel videos API error:", error);
+    return { error: "Failed to fetch channel videos", message: String(error) };
+  }
+}
+
+// Translate semantic captions to target language (no auth required)
+export async function translateSemanticCaptions(
+  videoId: string,
+  targetLang: string
+): Promise<ApiResponse<{
+  success: boolean;
+  cached?: boolean;
+  language: string;
+  translated_captions: YouTubeCaption[];
+  original_count?: number;
+  translated_count?: number;
+}>> {
+  try {
+    const response = await fetch(
+      `${API_BASE_URL}/api/youtube/translate/${encodeURIComponent(videoId)}?lang=${encodeURIComponent(targetLang)}`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+      }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      return { error: data.error || "Request failed", message: data.message };
+    }
+
+    return { data };
+  } catch (error) {
+    console.error("Translate captions API error:", error);
+    return { error: "Failed to translate captions", message: String(error) };
+  }
+}
+
+// Prepared captions response type
+export interface PreparedCaptionsResponse {
+  success: boolean;
+  status: "ready";
+  cached: boolean;
+  video: {
+    video_id: string;
+    title: string;
+    channel_title: string;
+    duration: number;
+    thumbnail_url: string;
+    chapters?: YouTubeChapter[];
+  };
+  semantic_captions: YouTubeCaption[];
+  translated_captions: YouTubeCaption[];
+  language: string;
+}
+
+// Get cached YouTube video data only (no LLM calls, for non-logged-in users)
+export async function getYouTubeCache(
+  videoId: string
+): Promise<ApiResponse<{
+  success: boolean;
+  cached: boolean;
+  video: YouTubeVideo | null;
+}>> {
+  try {
+    const response = await fetch(
+      `${API_BASE_URL}/api/youtube/cache/${encodeURIComponent(videoId)}`,
+      {
+        method: "GET",
+        headers: { "Content-Type": "application/json" },
+      }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      return { error: data.error || "Request failed", message: data.message };
+    }
+
+    return { data };
+  } catch (error) {
+    console.error("Get YouTube cache API error:", error);
+    return { error: "Failed to get YouTube cache", message: String(error) };
+  }
+}
+
+// Get prepared captions for explore mode (unified API, no auth required)
+// This handles all caption preparation: semantic generation + translation
+export async function getPreparedCaptions(
+  videoId: string,
+  targetLang: string
+): Promise<ApiResponse<PreparedCaptionsResponse>> {
+  try {
+    const response = await fetch(
+      `${API_BASE_URL}/api/youtube/prepared/${encodeURIComponent(videoId)}?lang=${encodeURIComponent(targetLang)}`,
+      {
+        method: "GET",
+        headers: { "Content-Type": "application/json" },
+      }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      return { error: data.error || "Request failed", message: data.message };
+    }
+
+    return { data };
+  } catch (error) {
+    console.error("Get prepared captions API error:", error);
+    return { error: "Failed to get prepared captions", message: String(error) };
+  }
 }

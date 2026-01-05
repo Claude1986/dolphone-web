@@ -50,6 +50,8 @@ export interface GoogleLiveConfig {
   directApiKey?: string;
   /** Model name for direct connection mode (defaults to gemini-2.5-flash-native-audio-preview-12-2025) */
   directModel?: string;
+  /** Disable automatic Voice Activity Detection - client controls when user is speaking via activityStart/activityEnd */
+  disableAutoVAD?: boolean;
 }
 
 export interface TranscriptEntry {
@@ -263,7 +265,14 @@ export class GoogleLiveClient {
       };
 
       this.ws.onclose = (event) => {
-        console.log('[GoogleLive] DIRECT MODE - WebSocket closed:', event.code, event.reason);
+        console.log('[GoogleLive] ========================================');
+        console.log('[GoogleLive] === DIRECT MODE WEBSOCKET CLOSED ===');
+        console.log('[GoogleLive] Close code:', event.code);
+        console.log('[GoogleLive] Close reason:', event.reason || '(no reason)');
+        console.log('[GoogleLive] Was clean:', event.wasClean);
+        console.log('[GoogleLive] Current status:', this.status);
+        console.log('[GoogleLive] Setup complete:', this.isSetupComplete);
+        console.log('[GoogleLive] ========================================');
 
         if (event.code === 1011) {
           console.log('[GoogleLive] DIRECT MODE - Server internal error (1011), will attempt reconnect');
@@ -279,11 +288,13 @@ export class GoogleLiveClient {
     }
 
     // BACKEND MODE: Fetch token from backend (original flow)
-    console.log('[GoogleLive] Requesting token with responseModality:', responseModality, 'resumeToken:', !!this.sessionResumptionToken, 'affectiveDialog:', enableAffectiveDialog, 'proactiveAudio:', enableProactiveAudio, 'toolsCount:', tools?.length || 0);
+    const { disableAutoVAD } = this.options.config;
+    console.log('[GoogleLive] Requesting token with responseModality:', responseModality, 'resumeToken:', !!this.sessionResumptionToken, 'affectiveDialog:', enableAffectiveDialog, 'proactiveAudio:', enableProactiveAudio, 'toolsCount:', tools?.length || 0, 'disableAutoVAD:', disableAutoVAD);
 
     // Fetch token from backend
     // Include sessionResumptionToken for session resumption (embedded in token setup)
     // Include tools for function calling (e.g., step verification in ACP mode)
+    // Include disableAutoVAD for manual VAD mode (push-to-talk)
     const response = await fetch(`${backendUrl}/api/google-live/token`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -296,6 +307,7 @@ export class GoogleLiveClient {
         enableProactiveAudio,
         sessionResumptionToken: this.sessionResumptionToken,  // For session resumption
         tools,  // Function declarations for tool calling
+        disableAutoVAD,  // Manual VAD mode for push-to-talk
       }),
     });
 
@@ -316,13 +328,13 @@ export class GoogleLiveClient {
       this.setStatus('connected');
       this.isSetupComplete = false;
 
-      const { responseModality = 'AUDIO' } = this.options.config;
+      const { responseModality = 'AUDIO', disableAutoVAD } = this.options.config;
 
       // Check if setup is embedded in the token (BidiGenerateContentConstrained endpoint)
+      // When disableAutoVAD is requested, the backend now embeds it in the token,
+      // so we can use minimal setup for both cases
       if (token.setupEmbedded) {
-        // Both AUDIO and TEXT modes use the same flow:
-        // Send minimal setup message that matches the embedded token config
-        console.log(`[GoogleLive] ${responseModality} mode - sending minimal setup for embedded token...`);
+        console.log(`[GoogleLive] ${responseModality} mode - sending minimal setup for embedded token (disableAutoVAD: ${!!disableAutoVAD})...`);
         this.sendMinimalSetup();
       } else {
         // BidiGenerateContent endpoint - client must send full setup message
@@ -342,7 +354,14 @@ export class GoogleLiveClient {
     };
 
     this.ws.onclose = (event) => {
-      console.log('[GoogleLive] WebSocket closed:', event.code, event.reason);
+      console.log('[GoogleLive] ========================================');
+      console.log('[GoogleLive] === WEBSOCKET CLOSED ===');
+      console.log('[GoogleLive] Close code:', event.code);
+      console.log('[GoogleLive] Close reason:', event.reason || '(no reason)');
+      console.log('[GoogleLive] Was clean:', event.wasClean);
+      console.log('[GoogleLive] Current status:', this.status);
+      console.log('[GoogleLive] Setup complete:', this.isSetupComplete);
+      console.log('[GoogleLive] ========================================');
 
       // Handle specific close codes
       if (event.code === 1011) {
@@ -363,7 +382,7 @@ export class GoogleLiveClient {
       return;
     }
 
-    const { systemPrompt, voice, responseModality = 'AUDIO', enableAffectiveDialog, enableProactiveAudio, tools } = this.options.config;
+    const { systemPrompt, voice, responseModality = 'AUDIO', enableAffectiveDialog, enableProactiveAudio, tools, disableAutoVAD } = this.options.config;
     const model = this.token.model || 'models/gemini-2.5-flash-native-audio-preview-12-2025';
 
     console.log('[GoogleLive] Setup config:', {
@@ -373,6 +392,7 @@ export class GoogleLiveClient {
       enableAffectiveDialog,
       enableProactiveAudio,
       toolsCount: tools?.length || 0,
+      disableAutoVAD,
     });
 
     // Build generation config based on response modality
@@ -434,20 +454,35 @@ export class GoogleLiveClient {
           : {}),
         // Include tools if function declarations are provided
         ...(toolsConfig ? { tools: toolsConfig } : {}),
+        // Disable automatic VAD for push-to-talk mode
+        // Client is responsible for sending activityStart/activityEnd signals
+        ...(disableAutoVAD ? {
+          realtimeInputConfig: {
+            automaticActivityDetection: {
+              disabled: true,
+            },
+          },
+        } : {}),
       },
     };
 
-    this.ws.send(JSON.stringify(setupPayload));
-    console.log('[GoogleLive] ========================================');
-    console.log('[GoogleLive] === SETUP MESSAGE SENT ===');
-    console.log('[GoogleLive] Mode:', this.isDirectMode ? 'DIRECT' : 'BACKEND');
-    console.log('[GoogleLive] Session:', this.sessionResumptionToken ? 'RESUME' : 'NEW');
-    console.log('[GoogleLive] Tools:', toolsConfig ? `${tools?.length} declared` : 'NONE');
-    if (toolsConfig) {
-      console.log('[GoogleLive] Tools config:', JSON.stringify(toolsConfig, null, 2));
+    try {
+      this.ws.send(JSON.stringify(setupPayload));
+      console.log('[GoogleLive] ========================================');
+      console.log('[GoogleLive] === SETUP MESSAGE SENT ===');
+      console.log('[GoogleLive] Mode:', this.isDirectMode ? 'DIRECT' : 'BACKEND');
+      console.log('[GoogleLive] Session:', this.sessionResumptionToken ? 'RESUME' : 'NEW');
+      console.log('[GoogleLive] Tools:', toolsConfig ? `${tools?.length} declared` : 'NONE');
+      if (toolsConfig) {
+        console.log('[GoogleLive] Tools config:', JSON.stringify(toolsConfig, null, 2));
+      }
+      console.log('[GoogleLive] Full setup payload:', JSON.stringify(setupPayload, null, 2));
+      console.log('[GoogleLive] ========================================');
+    } catch (error) {
+      console.error('[GoogleLive] Failed to send setup message:', error);
+      this.setStatus('error');
+      this.options.onError?.(new Error('Failed to send setup message'));
     }
-    console.log('[GoogleLive] Full setup payload:', JSON.stringify(setupPayload, null, 2));
-    console.log('[GoogleLive] ========================================');
   }
 
   /**
@@ -461,7 +496,7 @@ export class GoogleLiveClient {
     }
 
     const model = this.token.model || 'models/gemini-2.5-flash-native-audio-preview-12-2025';
-    const { responseModality = 'AUDIO', voice, enableAffectiveDialog, enableProactiveAudio, tools } = this.options.config;
+    const { responseModality = 'AUDIO', voice, enableAffectiveDialog, enableProactiveAudio, tools, disableAutoVAD } = this.options.config;
 
     // Build generation config
     const generationConfig: Record<string, unknown> = {
@@ -495,20 +530,34 @@ export class GoogleLiveClient {
         ...(enableProactiveAudio ? { proactivity: { proactiveAudio: true } } : {}),
         // Include tools if function declarations are provided
         ...(toolsConfig ? { tools: toolsConfig } : {}),
+        // Disable automatic VAD for push-to-talk mode
+        ...(disableAutoVAD ? {
+          realtimeInputConfig: {
+            automaticActivityDetection: {
+              disabled: true,
+            },
+          },
+        } : {}),
       },
     };
 
-    this.ws.send(JSON.stringify(setupPayload));
-    console.log('[GoogleLive] ========================================');
-    console.log('[GoogleLive] === MINIMAL SETUP MESSAGE SENT ===');
-    console.log('[GoogleLive] Mode:', this.isDirectMode ? 'DIRECT' : 'BACKEND');
-    console.log('[GoogleLive] Response modality:', responseModality);
-    console.log('[GoogleLive] Tools:', toolsConfig ? `${tools?.length} declared` : 'NONE');
-    if (toolsConfig) {
-      console.log('[GoogleLive] Tools config:', JSON.stringify(toolsConfig, null, 2));
+    try {
+      this.ws.send(JSON.stringify(setupPayload));
+      console.log('[GoogleLive] ========================================');
+      console.log('[GoogleLive] === MINIMAL SETUP MESSAGE SENT ===');
+      console.log('[GoogleLive] Mode:', this.isDirectMode ? 'DIRECT' : 'BACKEND');
+      console.log('[GoogleLive] Response modality:', responseModality);
+      console.log('[GoogleLive] Tools:', toolsConfig ? `${tools?.length} declared` : 'NONE');
+      if (toolsConfig) {
+        console.log('[GoogleLive] Tools config:', JSON.stringify(toolsConfig, null, 2));
+      }
+      console.log('[GoogleLive] Full setup payload:', JSON.stringify(setupPayload, null, 2));
+      console.log('[GoogleLive] ========================================');
+    } catch (error) {
+      console.error('[GoogleLive] Failed to send minimal setup message:', error);
+      this.setStatus('error');
+      this.options.onError?.(new Error('Failed to send setup message'));
     }
-    console.log('[GoogleLive] Full setup payload:', JSON.stringify(setupPayload, null, 2));
-    console.log('[GoogleLive] ========================================');
   }
 
   private setupAudioCapture(): void {
@@ -606,7 +655,12 @@ export class GoogleLiveClient {
       },
     };
 
-    this.ws.send(JSON.stringify(message));
+    try {
+      this.ws.send(JSON.stringify(message));
+    } catch (error) {
+      // Silently ignore send errors for audio data - connection may be closing
+      // This prevents triggering reconnect from audio send failures
+    }
   }
 
   private handleWebSocketMessage(event: MessageEvent): void {
@@ -1061,6 +1115,10 @@ export class GoogleLiveClient {
   }
 
   private handleDisconnect(): void {
+    // Log call stack to help diagnose what triggered the reconnect
+    console.log('[GoogleLive] handleDisconnect called - stack trace:');
+    console.trace();
+
     // Check if session was explicitly marked as non-resumable by the server
     if (!this.isSessionResumable) {
       console.log('[GoogleLive] Server marked session as non-resumable, not reconnecting');
@@ -1552,10 +1610,10 @@ export class GoogleLiveClient {
    * @param text - The text content to send
    * @param role - The role of the message, defaults to 'user' which the AI will respond to
    */
-  sendClientContent(text: string, role: 'user' | 'model' = 'user'): void {
+  sendClientContent(text: string, role: 'user' | 'model' = 'user'): boolean {
     if (!this.ws || this.ws.readyState !== WebSocket.OPEN || !this.isSetupComplete) {
-      console.error('[GoogleLive] Cannot send client content - WebSocket not ready');
-      return;
+      console.warn('[GoogleLive] Cannot send client content - WebSocket not ready');
+      return false;
     }
 
     const message = {
@@ -1570,8 +1628,14 @@ export class GoogleLiveClient {
       }
     };
 
-    this.ws.send(JSON.stringify(message));
-    console.log('[GoogleLive] Sent client content:', text.substring(0, 50) + (text.length > 50 ? '...' : ''));
+    try {
+      this.ws.send(JSON.stringify(message));
+      console.log('[GoogleLive] Sent client content:', text.substring(0, 50) + (text.length > 50 ? '...' : ''));
+      return true;
+    } catch (error) {
+      console.warn('[GoogleLive] Failed to send client content:', error);
+      return false;
+    }
   }
 
   /**
@@ -1580,10 +1644,10 @@ export class GoogleLiveClient {
    *
    * @param functionResponses - Array of function responses matching the function calls
    */
-  sendToolResponse(functionResponses: FunctionResponse[]): void {
+  sendToolResponse(functionResponses: FunctionResponse[]): boolean {
     if (!this.ws || this.ws.readyState !== WebSocket.OPEN || !this.isSetupComplete) {
-      console.error('[GoogleLive] Cannot send tool response - WebSocket not ready');
-      return;
+      console.warn('[GoogleLive] Cannot send tool response - WebSocket not ready');
+      return false;
     }
 
     const message = {
@@ -1596,8 +1660,71 @@ export class GoogleLiveClient {
       },
     };
 
-    this.ws.send(JSON.stringify(message));
-    console.log('[GoogleLive] Sent tool response:', functionResponses.map(fr => fr.name));
+    try {
+      this.ws.send(JSON.stringify(message));
+      console.log('[GoogleLive] Sent tool response:', functionResponses.map(fr => fr.name));
+      return true;
+    } catch (error) {
+      console.warn('[GoogleLive] Failed to send tool response:', error);
+      return false;
+    }
+  }
+
+  /**
+   * Signal start of user speech activity (for manual VAD mode).
+   * Must be called before sending audio when disableAutoVAD is enabled.
+   * @returns true if sent successfully, false if WebSocket not ready
+   */
+  sendActivityStart(): boolean {
+    console.log('[GoogleLive] sendActivityStart called - wsState:', this.ws?.readyState, 'setupComplete:', this.isSetupComplete, 'status:', this.status);
+
+    if (!this.ws || this.ws.readyState !== WebSocket.OPEN || !this.isSetupComplete) {
+      console.warn('[GoogleLive] Cannot send activityStart - WebSocket not ready (may be reconnecting)');
+      return false;
+    }
+
+    const message = {
+      realtimeInput: {
+        activityStart: {},
+      },
+    };
+
+    try {
+      this.ws.send(JSON.stringify(message));
+      console.log('[GoogleLive] Sent activityStart successfully');
+      return true;
+    } catch (error) {
+      console.warn('[GoogleLive] Failed to send activityStart:', error);
+      return false;
+    }
+  }
+
+  /**
+   * Signal end of user speech activity (for manual VAD mode).
+   * Must be called after user stops speaking when disableAutoVAD is enabled.
+   * @returns true if sent successfully, false if WebSocket not ready
+   */
+  sendActivityEnd(): boolean {
+    if (!this.ws || this.ws.readyState !== WebSocket.OPEN || !this.isSetupComplete) {
+      // This is expected during reconnection - just log a warning, not an error
+      console.warn('[GoogleLive] Cannot send activityEnd - WebSocket not ready (may be reconnecting)');
+      return false;
+    }
+
+    const message = {
+      realtimeInput: {
+        activityEnd: {},
+      },
+    };
+
+    try {
+      this.ws.send(JSON.stringify(message));
+      console.log('[GoogleLive] Sent activityEnd');
+      return true;
+    } catch (error) {
+      console.warn('[GoogleLive] Failed to send activityEnd:', error);
+      return false;
+    }
   }
 
   /**

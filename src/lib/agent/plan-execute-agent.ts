@@ -31,6 +31,8 @@ export interface PlannerOutput {
   summary: string;
   /** List of tasks to execute */
   tasks: PlanExecuteTask[];
+  /** YouTube video ID for YouTube source mode (optional) */
+  video_id?: string;
 }
 
 /**

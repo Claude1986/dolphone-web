@@ -16,6 +16,7 @@ import {
   MessageSquare,
   Globe,
   Video,
+  Compass,
 } from "lucide-react";
 import { useState } from "react";
 import { enabledLocales, localeNames, Locale } from "@/i18n";
@@ -61,11 +62,24 @@ export function Header() {
             {t("nav.talkToAI")}
           </Link>
           <Link
+            href="/explore/youtube"
+            className="flex items-center gap-1.5 text-sm font-medium text-orange-600 hover:text-orange-700 dark:text-orange-400 dark:hover:text-orange-300"
+          >
+            <Compass className="h-4 w-4" />
+            {t("nav.exploreYouTube")}
+          </Link>
+          <Link
             href="/meetings"
             className="flex items-center gap-1.5 text-sm font-medium text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
           >
             <Video className="h-4 w-4" />
             {t("nav.meetings")}
+          </Link>
+          <Link
+            href="/features"
+            className="text-sm font-medium text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white"
+          >
+            {t("nav.features")}
           </Link>
           <Link
             href="/pricing"
@@ -243,12 +257,27 @@ export function Header() {
               {t("nav.talkToAI")}
             </Link>
             <Link
+              href="/explore/youtube"
+              className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-orange-600 hover:bg-orange-50 dark:text-orange-400 dark:hover:bg-orange-900/20"
+              onClick={() => setMobileMenuOpen(false)}
+            >
+              <Compass className="h-4 w-4" />
+              {t("nav.exploreYouTube")}
+            </Link>
+            <Link
               href="/meetings"
               className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-blue-600 hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-blue-900/20"
               onClick={() => setMobileMenuOpen(false)}
             >
               <Video className="h-4 w-4" />
               {t("nav.meetings")}
+            </Link>
+            <Link
+              href="/features"
+              className="rounded-lg px-3 py-2 text-sm font-medium text-gray-600 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-800"
+              onClick={() => setMobileMenuOpen(false)}
+            >
+              {t("nav.features")}
             </Link>
             <Link
               href="/pricing"

@@ -19,12 +19,14 @@ import { Visualizer } from "@/components/conversation/Visualizer";
 import { Mic, MicOff, Power, BookOpen, CheckCircle2, Terminal, ArrowLeft, SkipForward, ChevronDown, ChevronRight, ListChecks } from "lucide-react";
 import Link from "next/link";
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "https://dolphone-backend.sorcererwdj-1c9.workers.dev";
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "https://api.dolphone.us";
 
 // Voice memo persona IDs - these personas navigate to memo page after conversation
 const VOICE_MEMO_PERSONA_IDS = [
   "a743776e-911e-4102-8a81-8d8461f027af",
   "fff30112-a4eb-428a-91d3-bc16bbb4e979",
+  "cbe74aa1-36d6-4612-b911-95e0aeb75305",
+  "e6b1089c-378e-4f07-b331-5c319fc679af",
 ];
 
 // Supervisor log entry type (all state maintained on frontend)
@@ -206,23 +208,42 @@ function ConversationContent() {
       return;
     }
 
+    // First try to load from session ID (new shorter URL format)
+    const sessionId = searchParams.get("s");
     const configParam = searchParams.get("config");
-    if (!configParam) {
+
+    if (!sessionId && !configParam) {
       setError("缺少配置信息");
       return;
     }
 
-    async function initializeConfig(urlConfigParam: string) {
+    async function initializeConfig(urlConfigParam: string | null, sessionIdParam: string | null) {
       try {
-        // Step 1: Parse URL config
-        let configStr = urlConfigParam;
-        try {
-          configStr = decodeURIComponent(urlConfigParam);
-        } catch {
-          // Already decoded, use as-is
-        }
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        let parsed: any;
 
-        const parsed = JSON.parse(configStr);
+        // Step 1: Load config from sessionStorage or URL
+        if (sessionIdParam) {
+          console.log("[LivePage] Loading config from sessionStorage:", sessionIdParam);
+          const storedConfig = sessionStorage.getItem(`convSession_${sessionIdParam}`);
+          if (!storedConfig) {
+            setError("会话已过期，请重新开始");
+            return;
+          }
+          parsed = JSON.parse(storedConfig);
+          console.log("[LivePage] Loaded config from sessionStorage");
+          // Clean up sessionStorage after loading
+          sessionStorage.removeItem(`convSession_${sessionIdParam}`);
+        } else {
+          // Legacy: parse from URL config parameter
+          let configStr = urlConfigParam!;
+          try {
+            configStr = decodeURIComponent(urlConfigParam!);
+          } catch {
+            // Already decoded, use as-is
+          }
+          parsed = JSON.parse(configStr);
+        }
         console.log("[LivePage] Parsed config from URL:", {
           responseModality: parsed.responseModality,
           agentMode: parsed.agentMode,
@@ -313,6 +334,15 @@ function ConversationContent() {
 
             const persona = result.data.persona;
 
+            // Debug: log full persona data
+            console.log("[LivePage] Persona loaded:", {
+              id: persona.id,
+              name: persona.name,
+              agent_mode: persona.agent_mode,
+              agent_config_type: persona.agent_config?.type,
+              agent_config: persona.agent_config,
+            });
+
             // Get systemPrompt from persona.prompt
             if (needsSystemPrompt && persona.prompt) {
               parsed.systemPrompt = persona.prompt;
@@ -338,6 +368,11 @@ function ConversationContent() {
             }
             if (agentConfig && agentConfig.type === 'LINEAR_PIPELINE') {
               parsed.agentConfig = agentConfig as LinearPipelineAgentConfig;
+              // Also set agentMode to linear-pipeline if not already set
+              if (!parsed.agentMode) {
+                parsed.agentMode = 'linear-pipeline';
+                console.log("[LivePage] Auto-set agentMode to linear-pipeline based on agentConfig.type");
+              }
               console.log("[LivePage] Loaded agentConfig from persona:", agentConfig.type);
             } else {
               console.log("[LivePage] No LINEAR_PIPELINE agentConfig found, agent_config:",
@@ -367,7 +402,6 @@ function ConversationContent() {
         }
 
         // Step 5: Set config ONCE with all data loaded
-        configInitializedRef.current = true;
         console.log("[LivePage] Config fully initialized, setting state once");
         setConfig(parsed);
 
@@ -377,7 +411,9 @@ function ConversationContent() {
       }
     }
 
-    initializeConfig(configParam);
+    // Mark as initialized BEFORE calling async to prevent double execution in Strict Mode
+    configInitializedRef.current = true;
+    initializeConfig(configParam, sessionId);
   }, [searchParams]);
 
   // Start conversation when config is FULLY ready (including systemPrompt, agentConfig, lessonPlan, and userLanguage)
@@ -855,6 +891,18 @@ function ConversationContent() {
         (config.agentConfig.post.enabled !== false) &&  // Only skip if explicitly disabled
         config.agentConfig.post.prompt;
 
+      // Debug: log why post-conversation might not run
+      console.log("[LinearPipeline] Post-conversation check:", {
+        agentMode: config?.agentMode,
+        isLinearPipeline: config?.agentMode === 'linear-pipeline',
+        hasAgentConfig: !!config?.agentConfig,
+        agentConfigType: config?.agentConfig?.type,
+        hasPost: !!config?.agentConfig?.post,
+        postEnabled: config?.agentConfig?.post?.enabled,
+        hasPostPrompt: !!config?.agentConfig?.post?.prompt,
+        shouldRunPost,
+      });
+
       if (shouldRunPost) {
         setEndingStatus("正在生成对话总结...");
         console.log("[LinearPipeline] Running post-conversation stage...", {
@@ -887,6 +935,7 @@ function ConversationContent() {
 
           if (result.data?.success && result.data.response) {
             console.log("[LinearPipeline] Post-conversation completed, summary length:", result.data.response.length);
+            console.log("[LinearPipeline] Raw response (first 500 chars):", result.data.response.substring(0, 500));
 
             // Format the response - check if it's a voice memo JSON
             let formattedResponse = result.data.response;
@@ -900,17 +949,29 @@ function ConversationContent() {
 
               const parsed = JSON.parse(jsonStr);
 
-              // Check if it's a voice memo format
-              if (parsed.tag === '[voice memo]' && parsed.title && parsed.content) {
-                // Check if this is a voice memo persona - if so, save data for memo page
-                const isVoiceMemoPersona = config?.personaId && VOICE_MEMO_PERSONA_IDS.includes(config.personaId);
-                if (isVoiceMemoPersona) {
+              // Debug: log parsed JSON structure
+              console.log("[LinearPipeline] Parsed JSON response:", {
+                tag: parsed.tag,
+                title: parsed.title,
+                hasContent: !!parsed.content,
+              });
+
+              // Check if it's a structured memo format (has tag, title, and content)
+              // Accept any tag format, not just '[voice memo]'
+              if (parsed.tag && parsed.title && parsed.content) {
+                // Check if this is a memo persona - if so, save data for memo page
+                const isMemoPersona = config?.personaId && VOICE_MEMO_PERSONA_IDS.includes(config.personaId);
+                console.log("[LinearPipeline] Memo persona check:", {
+                  personaId: config?.personaId,
+                  isInList: isMemoPersona,
+                });
+                if (isMemoPersona) {
                   voiceMemoData = {
                     tag: parsed.tag,
                     title: parsed.title,
                     content: Array.isArray(parsed.content) ? parsed.content : [parsed.content],
                   };
-                  console.log("[LinearPipeline] Voice memo persona detected, saving for memo page:", parsed.title);
+                  console.log("[LinearPipeline] Memo persona detected, saving for memo page:", parsed.title);
                 }
 
                 // Format as readable text for transcript
@@ -918,11 +979,11 @@ function ConversationContent() {
                   ? parsed.content.map((item: string) => `• ${item}`).join('\n')
                   : parsed.content;
                 formattedResponse = `📝 ${parsed.title}\n\n${contentLines}`;
-                console.log("[LinearPipeline] Formatted voice memo:", parsed.title);
+                console.log("[LinearPipeline] Formatted memo:", parsed.title);
               }
-            } catch {
+            } catch (parseError) {
               // Not JSON or not voice memo format, use original response
-              console.log("[LinearPipeline] Response is not voice memo JSON, using original");
+              console.log("[LinearPipeline] Response is not voice memo JSON, using original. Error:", parseError);
             }
 
             // Append summary to transcripts

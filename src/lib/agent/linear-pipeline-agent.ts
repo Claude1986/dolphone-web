@@ -129,6 +129,8 @@ export interface PreConversationResult {
   enrichedSystemInstruction?: string;
   /** Raw response from the pre-conversation LLM */
   rawResponse?: string;
+  /** YouTube video ID extracted from pre-stage output (for YouTube source mode) */
+  videoId?: string;
   error?: string;
 }
 
@@ -294,10 +296,29 @@ export class LinearPipelineAgent {
         return this.preResult;
       }
 
+      // Try to parse JSON from the response to extract video_id
+      let videoId: string | undefined;
+      try {
+        let jsonStr = result.response;
+        // Try to extract JSON from markdown code blocks
+        const jsonMatch = jsonStr.match(/```(?:json)?\s*([\s\S]*?)```/);
+        if (jsonMatch) {
+          jsonStr = jsonMatch[1].trim();
+        }
+        const parsed = JSON.parse(jsonStr);
+        if (parsed.video_id) {
+          videoId = parsed.video_id;
+          console.log('[LinearPipelineAgent] Extracted video_id from pre-stage:', videoId);
+        }
+      } catch {
+        // Not JSON or no video_id field, that's fine
+      }
+
       this.preResult = {
         success: true,
         context: result.response,
         rawResponse: result.response,
+        videoId,
       };
 
       this.onPreComplete?.(this.preResult);

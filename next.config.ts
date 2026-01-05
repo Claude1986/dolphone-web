@@ -2,10 +2,11 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   images: {
+    unoptimized: true,
     remotePatterns: [
       {
         protocol: "https",
-        hostname: "dolphone-backend.sorcererwdj-1c9.workers.dev",
+        hostname: "api.dolphone.us",
         pathname: "/api/images/**",
       },
       {

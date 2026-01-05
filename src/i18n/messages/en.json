@@ -26,6 +26,7 @@
     "home": "Home",
     "talkToAI": "Talk to AI",
     "meetings": "Meetings",
+    "exploreYouTube": "Explore YouTube",
     "features": "Features",
     "pricing": "Pricing",
     "about": "About",
@@ -36,6 +37,22 @@
     "signIn": "Sign in",
     "signOut": "Sign out",
     "getStarted": "Get Started"
+  },
+  "youtubeExplore": {
+    "title": "Explore YouTube Channels",
+    "subtitle": "Browse curated YouTube video channels. Click any video to learn English with AI-powered captions.",
+    "noChannels": "No channels found",
+    "videoCount": "{count} videos",
+    "viewAll": "View All",
+    "channelTitle": "{channel}",
+    "allVideos": "All Videos",
+    "loadMore": "Load More",
+    "noVideos": "No videos found",
+    "backToExplore": "Back to Explore"
+  },
+  "features": {
+    "documentation": "Documentation",
+    "documentationMenu": "Documentation Menu"
   },
   "dashboard": {
     "title": "Dashboard",
@@ -90,7 +107,34 @@
     "interviewPrepDesc": "Practice with AI interviewer",
     "allConversations": "All Conversations",
     "tokenUsage": "Token Usage",
-    "myAlbums": "My Albums"
+    "myAlbums": "My Albums",
+    "calendar": "Calendar",
+    "calendarDesc": "View your conversations by date",
+    "today": "Today",
+    "selectDate": "Select a Date",
+    "selectDateHint": "Click on a date to see conversations",
+    "noConversationsOnDate": "No conversations on this date",
+    "conversations": "Conversations",
+    "voiceMemos": "Voice Memos",
+    "tools": "Tools"
+  },
+  "tools": {
+    "title": "Tools",
+    "subtitle": "Useful tools for learning and productivity",
+    "youtube": {
+      "title": "YouTube Player",
+      "description": "Watch videos with interactive subtitles",
+      "pageDescription": "Watch YouTube videos with interactive subtitles. Click on any subtitle to jump to that position.",
+      "urlPlaceholder": "Paste YouTube URL or video ID...",
+      "load": "Load",
+      "invalidUrl": "Invalid YouTube URL or video ID",
+      "loadError": "Failed to load video. Please try again.",
+      "captions": "Subtitles",
+      "lines": "lines",
+      "noCaptions": "No subtitles available for this video",
+      "emptyTitle": "Enter a YouTube URL to get started",
+      "emptyDescription": "Paste a YouTube video URL above to watch with interactive subtitles"
+    }
   },
   "settings": {
     "title": "Settings",

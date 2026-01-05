@@ -23,6 +23,8 @@ import Link from "next/link";
 const VOICE_MEMO_PERSONA_IDS = [
   "a743776e-911e-4102-8a81-8d8461f027af",
   "fff30112-a4eb-428a-91d3-bc16bbb4e979",
+  "cbe74aa1-36d6-4612-b911-95e0aeb75305",
+  "e6b1089c-378e-4f07-b331-5c319fc679af",
 ];
 
 interface VoiceMemo {

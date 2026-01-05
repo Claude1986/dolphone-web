@@ -22,7 +22,7 @@ import {
   Trash2,
 } from "lucide-react";
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "https://dolphone-backend.sorcererwdj-1c9.workers.dev";
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "https://api.dolphone.us";
 
 interface MediaInfo {
   combinedAudio?: { url: string; size: number; contentType: string };

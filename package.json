@@ -8,9 +8,9 @@
     "start": "next start",
     "lint": "eslint",
     "build:cloudflare": "npx @opennextjs/cloudflare build && npm run prepare:pages",
-    "prepare:pages": "rm -rf .open-next/pages-output && mkdir -p .open-next/pages-output && cp .open-next/worker.js .open-next/pages-output/_worker.js && cp -r .open-next/assets/* .open-next/pages-output/ && cp -r .open-next/cache .open-next/pages-output/ && cp -r .open-next/cloudflare .open-next/pages-output/ && cp -r .open-next/middleware .open-next/pages-output/ && cp -r .open-next/server-functions .open-next/pages-output/ && cp -r .open-next/.build .open-next/pages-output/",
+    "prepare:pages": "rm -rf .open-next/pages-output && mkdir -p .open-next/pages-output && node scripts/create-worker-wrapper.js && cp -r .open-next/assets/* .open-next/pages-output/ && cp -r .open-next/cache .open-next/pages-output/ && cp -r .open-next/cloudflare .open-next/pages-output/ && cp -r .open-next/middleware .open-next/pages-output/ && cp -r .open-next/server-functions .open-next/pages-output/ && cp -r .open-next/.build .open-next/pages-output/",
     "preview": "npx wrangler pages dev .open-next/pages-output",
-    "deploy": "npx wrangler pages deploy .open-next/pages-output --commit-dirty=true"
+    "deploy": "npm run build:cloudflare && npx wrangler pages deploy .open-next/pages-output --commit-dirty=true"
   },
   "dependencies": {
     "class-variance-authority": "^0.7.1",

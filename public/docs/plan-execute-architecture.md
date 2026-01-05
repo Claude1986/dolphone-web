@@ -333,4 +333,105 @@ Plan-Execute 是一个通用的 Agent 架构，具体角色（如英语老师、
 2. **词汇练习**：逐个词汇的学习和测试
 3. **场景对话**：多个场景的角色扮演
 4. **语法练习**：结构化的语法点练习
+5. **YouTube 视频学习**：边看视频边语音互动
+
+---
+
+## 9. YouTube 素材源模式 (YouTube Source Mode)
+
+Plan-Execute 架构支持 YouTube 视频作为学习素材源。启用此模式后，用户可以输入 YouTube 视频链接，系统会自动获取视频信息和字幕，作为上下文提供给 Planner 生成练习任务。
+
+### 启用方式
+
+在 Persona 配置中设置 `youtubeSource: true`：
+
+```json
+{
+  "type": "PLAN_EXECUTE",
+  "youtubeSource": true,
+  "planner": {
+    "model": "gemini-2.0-flash",
+    "prompt": "..."
+  },
+  "executor": {
+    "model": "gemini-2.5-flash-native-audio-preview",
+    "system_instruction": "..."
+  }
+}
+```
+
+### 执行流程
+
+```
+1. 用户在任务页面输入 YouTube URL 或视频 ID
+2. Task 页面检测到 youtubeSource 模式
+3. Task 页面从用户输入中解析 video_id
+4. Task 页面调用 API 获取视频信息（标题、频道、时长、字幕）
+   └─ API 会先查询 D1 数据库缓存，无则调用 yt-dlp 服务获取
+5. 将视频信息格式化后替换 {{USER_RAW_MATERIAL}} 占位符
+6. 运行 Planner LLM，分析视频内容生成练习任务列表
+7. 将 video_id 传递给对话页面
+8. 对话页面加载 YouTube 视频播放器
+9. 用户可以边看视频边与 AI 进行语音对话
+```
+
+### Planner 输入格式
+
+在 YouTube 素材源模式下，`{{USER_RAW_MATERIAL}}` 占位符会被替换为完整的视频信息：
+
+```markdown
+## YouTube Video Information
+
+**Title:** 视频标题
+**Channel:** 频道名称
+**Duration:** 时长 (如 12:34)
+**Language:** 字幕语言
+**Video ID:** dQw4w9WgXcQ
+
+## Transcript
+
+[0:00] 第一句字幕
+[0:05] 第二句字幕
+[0:10] 第三句字幕
+...
+```
+
+### Planner 输出格式
+
+Planner 返回的 JSON 格式保持不变，额外可选返回 `video_id` 字段：
+
+```json
+{
+  "summary": "视频内容的简要摘要",
+  "video_id": "dQw4w9WgXcQ",
+  "tasks": [
+    {
+      "instructions": "学习任务1的说明",
+      "content": "相关内容"
+    }
+  ]
+}
+```
+
+| 字段 | 必填 | 说明 |
+|------|------|------|
+| `summary` | ✅ | 学习内容的简要摘要，会注入到 Executor 的系统提示词 |
+| `video_id` | ❌ | YouTube 视频 ID，用于在对话页面加载视频播放器 |
+| `tasks` | ✅ | 练习任务列表 |
+
+### 支持的输入格式
+
+- `https://www.youtube.com/watch?v=VIDEO_ID`
+- `https://youtu.be/VIDEO_ID`
+- `https://www.youtube.com/embed/VIDEO_ID`
+- `https://www.youtube.com/shorts/VIDEO_ID`
+- 直接输入 11 位视频 ID
+
+### 适用场景
+
+- **视频课程学习**：观看在线课程，随时提问讨论
+- **语言学习**：通过视频学习外语，AI 提供实时翻译和解释
+- **技术教程**：跟着视频学习编程，遇到问题可以语音询问
+- **TED/演讲理解**：观看演讲视频，AI 帮助理解和讨论内容
+- **儿童绘本阅读**：配合 Storyline Online 等视频，AI 辅助阅读理解
 

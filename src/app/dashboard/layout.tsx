@@ -26,6 +26,8 @@ import {
   ChevronDown,
   ChevronRight,
   BookOpen,
+  Calendar,
+  Wrench,
 } from "lucide-react";
 
 export default function DashboardLayout({
@@ -215,6 +217,34 @@ export default function DashboardLayout({
             >
               <BookOpen className="mr-3 h-5 w-5" />
               {t("dashboard.myAlbums")}
+            </Link>
+
+            {/* Calendar */}
+            <Link
+              href="/dashboard/calendar"
+              className={`flex items-center rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
+                pathname === "/dashboard/calendar"
+                  ? "bg-blue-50 text-blue-600 dark:bg-blue-950 dark:text-blue-400"
+                  : "text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-800"
+              }`}
+              onClick={() => setSidebarOpen(false)}
+            >
+              <Calendar className="mr-3 h-5 w-5" />
+              {t("dashboard.calendar")}
+            </Link>
+
+            {/* Tools */}
+            <Link
+              href="/dashboard/tools"
+              className={`flex items-center rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
+                pathname.startsWith("/dashboard/tools")
+                  ? "bg-blue-50 text-blue-600 dark:bg-blue-950 dark:text-blue-400"
+                  : "text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-800"
+              }`}
+              onClick={() => setSidebarOpen(false)}
+            >
+              <Wrench className="mr-3 h-5 w-5" />
+              {t("dashboard.tools")}
             </Link>
 
             {/* Sessions */}

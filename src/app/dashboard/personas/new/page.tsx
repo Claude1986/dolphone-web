@@ -143,12 +143,16 @@ export default function NewPersonaPage() {
   const [lpPostEnabled, setLpPostEnabled] = useState(LINEAR_PIPELINE_DEFAULTS.post.enabled);
   const [lpPostModel, setLpPostModel] = useState(LINEAR_PIPELINE_DEFAULTS.post.model);
   const [lpPostPrompt, setLpPostPrompt] = useState("");
+  // YouTube source mode for linear-pipeline
+  const [lpYoutubeSource, setLpYoutubeSource] = useState(false);
   // Plan-Execute Agent Config
   const [pePlannerModel, setPePlannerModel] = useState("gemini-3-pro-preview");
   const [pePlannerPrompt, setPePlannerPrompt] = useState("");
   const [peExecutorModel, setPeExecutorModel] = useState("gemini-2.5-flash-native-audio-preview-09-2025");
   const [peExecutorInstruction, setPeExecutorInstruction] = useState("");
   const [peMaxTaskTurns, setPeMaxTaskTurns] = useState(10);
+  // YouTube source mode for plan-execute
+  const [peYoutubeSource, setPeYoutubeSource] = useState(false);
   // Direct conversation mode (skip task input)
   const [directConversation, setDirectConversation] = useState(false);
   // Live API advanced settings
@@ -345,6 +349,8 @@ export default function NewPersonaPage() {
             model: lpPostModel,
             prompt: lpPostPrompt.trim(),
           },
+          // Only include youtubeSource if enabled (for backward compatibility)
+          ...(lpYoutubeSource ? { youtubeSource: true } : {}),
         };
       } else if (agentMode === "plan-execute") {
         agentConfig = {
@@ -358,6 +364,8 @@ export default function NewPersonaPage() {
             system_instruction: peExecutorInstruction.trim(),
           },
           max_task_turns: peMaxTaskTurns,
+          // Only include youtubeSource if enabled (for backward compatibility)
+          ...(peYoutubeSource ? { youtubeSource: true } : {}),
         };
       }
 
@@ -1218,6 +1226,31 @@ export default function NewPersonaPage() {
                       </div>
                     )}
                   </div>
+
+                  {/* YouTube Source Mode for Linear Pipeline */}
+                  <div className="p-4 border border-red-200 dark:border-red-800 rounded-lg bg-red-50/50 dark:bg-red-900/10">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <h4 className="text-sm font-medium text-gray-700 dark:text-gray-300 flex items-center gap-2">
+                          <span className="text-lg">📺</span>
+                          YouTube 素材模式
+                        </h4>
+                        <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                          启用后，用户输入 YouTube 链接，从视频字幕加载内容，对话页面会播放视频，逐句翻译
+                        </p>
+                      </div>
+                      <label className="relative inline-flex items-center cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={lpYoutubeSource}
+                          onChange={(e) => setLpYoutubeSource(e.target.checked)}
+                          className="sr-only peer"
+                        />
+                        <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-red-300 dark:peer-focus:ring-red-800 rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-600 peer-checked:bg-red-500"></div>
+                      </label>
+                    </div>
+                  </div>
+
                 </div>
               )}
 
@@ -1324,6 +1357,30 @@ export default function NewPersonaPage() {
                         />
                         <p className="text-xs text-gray-400 mt-1">超过此轮次后自动推进到下一个任务</p>
                       </div>
+                    </div>
+                  </div>
+
+                  {/* YouTube Source Mode */}
+                  <div className="p-4 border border-red-200 dark:border-red-800 rounded-lg bg-red-50/50 dark:bg-red-900/10">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <h4 className="text-sm font-medium text-gray-700 dark:text-gray-300 flex items-center gap-2">
+                          <span className="text-lg">📺</span>
+                          YouTube 素材模式
+                        </h4>
+                        <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                          启用后，用户输入 YouTube 链接，Planner 会从视频字幕生成练习任务，对话页面会播放视频
+                        </p>
+                      </div>
+                      <label className="relative inline-flex items-center cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={peYoutubeSource}
+                          onChange={(e) => setPeYoutubeSource(e.target.checked)}
+                          className="sr-only peer"
+                        />
+                        <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-red-300 dark:peer-focus:ring-red-800 rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-600 peer-checked:bg-red-500"></div>
+                      </label>
                     </div>
                   </div>
                 </div>

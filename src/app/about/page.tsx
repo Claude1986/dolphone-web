@@ -239,7 +239,7 @@ export default function AboutPage() {
           <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-8 text-center">
             Our Product Family
           </h2>
-          <div className="grid md:grid-cols-2 gap-6">
+          <div className="grid md:grid-cols-3 gap-6">
             {/* Dolphone */}
             <div className="bg-gradient-to-br from-blue-50 to-cyan-50 dark:from-blue-900/20 dark:to-cyan-900/20 rounded-2xl p-6 border border-blue-200 dark:border-blue-800/50">
               <div className="flex items-center gap-4 mb-4">
@@ -304,6 +304,35 @@ export default function AboutPage() {
                 Visit sharkeyboard.us <ExternalLink className="w-4 h-4 ml-1" />
               </a>
             </div>
+
+            {/* MediMelon */}
+            <div className="bg-gradient-to-br from-green-50 to-emerald-50 dark:from-green-900/20 dark:to-emerald-900/20 rounded-2xl p-6 border border-green-200 dark:border-green-800/50">
+              <div className="flex items-center gap-4 mb-4">
+                <div className="w-14 h-14 rounded-xl bg-white dark:bg-gray-800 flex items-center justify-center shadow-sm">
+                  <Heart className="w-8 h-8 text-green-600 dark:text-green-400" />
+                </div>
+                <div>
+                  <h3 className="font-bold text-gray-900 dark:text-white text-lg">
+                    MediMelon
+                  </h3>
+                  <p className="text-sm text-green-600 dark:text-green-400">
+                    AI Health Assistant
+                  </p>
+                </div>
+              </div>
+              <p className="text-gray-600 dark:text-gray-400 mb-4">
+                Your personal AI health companion. Get intelligent food analysis,
+                medication insights, and personalized health recommendations.
+              </p>
+              <a
+                href="https://medimelon.com"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center text-green-600 dark:text-green-400 font-medium hover:underline"
+              >
+                Visit medimelon.com <ExternalLink className="w-4 h-4 ml-1" />
+              </a>
+            </div>
           </div>
         </section>
 
@@ -323,7 +352,7 @@ export default function AboutPage() {
               designers, and mobile developers united by a common goal: making
               AI-powered communication accessible and delightful for everyone.
             </p>
-            <div className="grid sm:grid-cols-4 gap-4">
+            <div className="grid sm:grid-cols-4 gap-4 mb-6">
               {[
                 { icon: Zap, label: "AI Engineers" },
                 { icon: Globe, label: "NLP Specialists" },
@@ -341,6 +370,12 @@ export default function AboutPage() {
                 </div>
               ))}
             </div>
+            <Link
+              href="/company"
+              className="inline-flex items-center gap-2 text-indigo-600 dark:text-indigo-400 font-medium hover:underline"
+            >
+              Company Profile <ExternalLink className="w-4 h-4" />
+            </Link>
           </div>
         </section>
 
